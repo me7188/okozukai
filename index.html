@@ -532,36 +532,41 @@
 
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-  function submitItem(name, amount, type) {
-    closeModal('item-modal');
-    toast('きろく中…');
-    google.script.run.withSuccessHandler(d => {
-      appData = d;
-      renderAll();
-      toast(`「${name}」+${amount}円！`);
-    }).addEntry(currentUser, name, amount, type);
+ async function submitItem(name, amount, type) {
+  closeModal('item-modal');
+  toast('きろく中…');
+  try {
+    appData = await callApi('addEntry', {
+      person: currentUser,
+      itemName: name,
+      amount: Number(amount),
+      type
+    });
+    renderAll();
+    toast(`「${name}」+${amount}円！`);
+  } catch (err) {
+    toast(err.message || 'きろくに失敗しました');
   }
+}
 
-  // スクラッチ確認ダイアログ
-  function askScratch() {
-    document.getElementById('scratch-confirm-modal').classList.add('open');
-  }
+// スクラッチ確認ダイアログ
+function askScratch() {
+  document.getElementById('scratch-confirm-modal').classList.add('open');
+}
 
-  function confirmScratchYes() {
-    closeModal('scratch-confirm-modal');
-    toast('スクラッチを準備中…');
-    google.script.run
-      .withSuccessHandler(res => {
-        pendingScratchData = res;
-        document.getElementById('scratch-prize-text').textContent = `${res.prize}円`;
-        document.getElementById('scratch-hint').style.display = 'block';
-        document.getElementById('scratch-done-btn').style.display = 'none';
-        document.getElementById('scratch-modal').classList.add('open');
-        initScratchCanvas();
-      })
-      .withFailureHandler(err => toast(err.message))
-      .playScratch(currentUser);
+async function confirmScratchYes() {
+  closeModal('scratch-confirm-modal');
+  toast('スクラッチを準備中…');
+  try {
+    const res = await callApi('playScratch', { person: currentUser });
+    pendingScratchData = res.appData;
+    document.getElementById('scratch-prize-text').textContent = `🎉 ${res.prize}円！`;
+    document.getElementById('scratch-modal').classList.add('open');
+    initScratchCanvas();
+  } catch (err) {
+    toast(err.message || 'スクラッチに失敗しました');
   }
+}
 
   function initScratchCanvas() {
     const canvas = document.getElementById('scratch-canvas');
