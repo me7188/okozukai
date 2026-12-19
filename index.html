@@ -760,33 +760,60 @@ async function confirmScratchYes() {
     document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
   }
-  function doCompletePayment() {
-    const p = document.getElementById('pay-person').value;
-    const m = document.getElementById('pay-month').value;
-    google.script.run.withSuccessHandler(d => { appData = d; renderAll(); toast(`${p}の${m}分を支払済にしました`); }).completePayment(adminPin, p, m);
+  async function doCompletePayment() {
+  const p = document.getElementById('pay-person').value;
+  const m = document.getElementById('pay-month').value;
+  try {
+    appData = await callApi('completePayment', { pin: adminPin, person: p, targetMonth: m });
+    renderAll();
+    toast(`${p}の${m}分を支払済にしました`);
+  } catch (err) {
+    toast(err.message || '支払完了に失敗しました');
   }
-  function doAddOther() {
-    const p = document.getElementById('oth-person').value;
-    const n = document.getElementById('oth-name').value;
-    const a = document.getElementById('oth-amount').value;
-    if (!a) return toast('金額を入れてください');
-    google.script.run.withSuccessHandler(d => { appData = d; renderAll(); toast('追加しました'); }).addOtherByAdmin(adminPin, p, n, a);
+}
+
+async function doAddOther() {
+  const p = document.getElementById('oth-person').value;
+  const n = document.getElementById('oth-name').value;
+  const a = Number(document.getElementById('oth-amount').value);
+  if (!a) return toast('金額を入れてください');
+  try {
+    appData = await callApi('addOtherByAdmin', { pin: adminPin, person: p, itemName: n, amount: a });
+    renderAll();
+    toast('追加しました');
+  } catch (err) {
+    toast(err.message || '追加に失敗しました');
   }
-  function doSaveBase() {
-    const y = document.getElementById('base-yuzuki').value;
-    const t = document.getElementById('base-tatsuki').value;
-    google.script.run.withSuccessHandler(d => { appData = d; renderAll(); toast('基本給を保存しました'); }).updateBasePay(adminPin, y, t);
+}
+
+async function doSaveBase() {
+  const y = Number(document.getElementById('base-yuzuki').value || 0);
+  const t = Number(document.getElementById('base-tatsuki').value || 0);
+  try {
+    appData = await callApi('updateBasePay', { pin: adminPin, yuzukiBase: y, tatsukiBase: t });
+    renderAll();
+    toast('基本給を保存しました');
+  } catch (err) {
+    toast(err.message || '保存に失敗しました');
   }
-  function doAddMaster() {
-    const item = {
-      type: document.getElementById('m-type').value,
-      name: document.getElementById('m-name').value,
-      amount: document.getElementById('m-amount').value,
-      active: true
-    };
-    if (!item.name || !item.amount) return toast('項目名と金額を入力');
-    google.script.run.withSuccessHandler(d => { appData = d; renderAll(); toast('項目を追加しました'); }).saveMasterItem(adminPin, item);
+}
+
+async function doAddMaster() {
+  const item = {
+    type: document.getElementById('m-type').value,
+    name: document.getElementById('m-name').value.trim(),
+    amount: Number(document.getElementById('m-amount').value),
+    active: true
+  };
+  if (!item.name || !item.amount) return toast('項目名と金額を入力');
+  try {
+    appData = await callApi('saveMasterItem', { pin: adminPin, item });
+    renderAll();
+    toast('項目を追加しました');
+  } catch (err) {
+    toast(err.message || '追加に失敗しました');
   }
+}
   function renderMasterList() {
     if (!appData) return;
     document.getElementById('master-list').innerHTML = appData.master.map(m => `
