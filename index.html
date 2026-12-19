@@ -518,15 +518,31 @@
     `).join('') || '<div class="row-meta">まだきろくがありません</div>';
   }
 
-  function openItemModal(type) {
+function openItemModal(type) {
+    if (!appData) return toast('まだよみこみ中です');
     document.getElementById('modal-title').textContent = type === 'お手伝い' ? 'お手伝いをえらぶ' : 'テストの金額をえらぶ';
     const items = appData.master.filter(m => m.active && m.type === type);
-    document.getElementById('item-grid').innerHTML = items.map(m => `
-      <button class="item-btn" onclick="submitItem('${m.name}', ${m.amount}, '${m.type}')">
-        <div class="item-name">${m.name}</div>
-        <div class="item-price">+${m.amount}円</div>
-      </button>
-    `).join('');
+    const grid = document.getElementById('item-grid');
+    grid.innerHTML = '';
+
+    items.forEach(m => {
+      const btn = document.createElement('button');
+      btn.className = 'item-btn';
+      btn.type = 'button';
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'item-name';
+      nameEl.textContent = m.name;
+
+      const priceEl = document.createElement('div');
+      priceEl.className = 'item-price';
+      priceEl.textContent = `+${m.amount}円`;
+
+      btn.append(nameEl, priceEl);
+      btn.addEventListener('click', () => submitItem(m.name, Number(m.amount), m.type));
+      grid.appendChild(btn);
+    });
+
     document.getElementById('item-modal').classList.add('open');
   }
 
